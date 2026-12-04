@@ -1,0 +1,46 @@
+// PLANETBINTANG — mesin lokalisasi Bahasa Indonesia; shard X
+// Modul ES untuk format .ieje. Mode aman: pratinjau; tidak menimpa sumber otomatis.
+export const KONFIGURASI = Object.freeze({
+  format:"planetbintang-ieje/1", bahasaTujuan:"id", hurufRepositori:"X",
+  pembagianKamus:"dua-huruf-awal", modeBawaan:"pratinjau",
+  sumberKBBI:"KBBI Daring — Badan Pengembangan dan Pembinaan Bahasa",
+  sumberData:"KBBI_DATA_PATH (dataset sah dan sesuai lisensi)",
+  catatan:"KBBI bukan kamus dwibahasa. Terjemahan hanya dari glosarium yang ditinjau.",
+  lindungi:["sintaks","identifier","API","URL","perintah","kunci-konfigurasi","data-biner"]
+});
+const norm=s=>String(s??"").normalize("NFC").toLocaleLowerCase("id-ID").trim();
+export function kelompokKata(kata){const s=norm(kata).replace(/[^\p{L}]/gu,"");return s?s.slice(0,2).padEnd(2,"_"):null;}
+export function siapkanKamus(entri=[]){
+ const hasil={};
+ for(const item of entri){const kata=norm(typeof item==="string"?item:item?.kata);if(!kata||!kata.startsWith("x"))continue;
+ const k=kelompokKata(kata);(hasil[k]??=[]).push(typeof item==="string"?{kata}:item);}
+ return Object.fromEntries(Object.entries(hasil).sort(([a],[b])=>a.localeCompare(b)));
+}
+const ekstensi=new Set([".json",".md",".txt",".yaml",".yml",".toml"]);
+export function layakDiperiksa(path){
+ const p=String(path??"").replaceAll("\\","/"),e=p.slice(p.lastIndexOf(".")).toLowerCase();
+ return ekstensi.has(e)&&/(^|\/)(i18n|l10n|locale|locales|translations|terjemahan|docs|dokumentasi)(\/|$)/i.test(p)&&!/(^|\/)(node_modules|vendor|dist|build|\.git)(\/|$)/i.test(p);
+}
+const kapital=(a,b)=>a.toLocaleUpperCase("id-ID")===a?b.toLocaleUpperCase("id-ID"):a[0]?.toLocaleUpperCase("id-ID")===a[0]?b[0].toLocaleUpperCase("id-ID")+b.slice(1):b;
+export function terjemahkanTeks(teks,glosarium={}){
+ let hasil=String(teks??"");
+ for(const [asal,padanan] of Object.entries(glosarium).sort(([a],[b])=>b.length-a.length)){
+  if(!asal||!padanan)continue;
+  const esc=asal.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+  const re=new RegExp("(^|[^\\p{L}\\p{N}_])("+esc+")(?=$|[^\\p{L}\\p{N}_])","giu");
+  hasil=hasil.replace(re,(_m,p,k)=>p+kapital(k,String(padanan)));
+ }
+ return hasil;
+}
+export function buatPratinjau(berkas,glosarium={}){
+ const perubahan=[];
+ for(const f of berkas??[]){if(!layakDiperiksa(f.path))continue;const sebelum=String(f.content??""),sesudah=terjemahkanTeks(sebelum,glosarium);
+ if(sebelum!==sesudah)perubahan.push({path:f.path,sebelum,sesudah,perluTinjauan:true,cadanganWajib:true});}
+ return {mode:"pratinjau",jumlahUsulan:perubahan.length,perubahan};
+}
+export function terapkanSetelahPersetujuan(pratinjau,setuju,buatCadangan){
+ if(!setuju)throw Error("Persetujuan eksplisit diperlukan.");
+ if(pratinjau?.mode!=="pratinjau"||typeof buatCadangan!=="function")throw Error("Pratinjau atau fungsi cadangan tidak sah.");
+ return pratinjau.perubahan.map(x=>{buatCadangan(x.path,x.sebelum);return {path:x.path,content:x.sesudah,status:"siap-diterapkan"};});
+}
+export const STATUS_DATA_KBBI={jumlahEntri:null,status:"belum-diimpor",catatan:"Impor data KBBI resmi sesuai lisensi; jangan mengarang jumlah entri."};
