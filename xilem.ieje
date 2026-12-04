@@ -1,9 +1,1 @@
-{
-  "format": "planetbintang-kata-ieje/1",
-  "kata": "xilem",
-  "huruf_pertama": "x",
-  "huruf_kedua": "i",
-  "bahasa": "Indonesia",
-  "status_definisi": "menunggu-verifikasi-kamus",
-  "sumber_rujukan": "perlu-validasi-sumber"
-}
+{"kata":"xilem","bahasa":"id","sumber":"KBBI v6.1.0 wordlist"}
